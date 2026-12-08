@@ -71,6 +71,7 @@ Intent components:
 | `basic-auth-bootstrap` | Making browser URL APIs (Request, fetch, History) work on a page opened from a URL with embedded Basic-Auth credentials, and delivering that script first on the page. |
 | `editable` | The one place the browser owns state: the open text input inside a server-pushed region, its gestures, and the command-replay contract the endpoints behind it must meet. |
 | `picker` | Choosing ONE value from a server-owned list: an empty filter (never a value), a server-owned selection, a submit that carries identity and order but no value, and the `data-kit-seq` ordering fence (`datastar-kit.picker`) that stops a late response undoing a later gesture. |
+| `shortcuts` | Declarative page keyboard shortcuts (`datastar-kit.shortcuts`): one Clojure data list of `{:key :modifiers :when :action}` that validates, compiles to the page's single `data-star-on:keydown__window` binding with a deterministic `data-kit-shortcuts` fingerprint, produces the inventory for help/tests, and pairs with `datastar-kit.testing/raw-keydown-violations`. |
 | `ds` | Signal helpers, persistent mounts, continuous controls, keydown builders, SSE event constructors. *(design not yet written)* |
 | `sse`, `sse-sdk` | Reliable broadcast and targeted push. *(design not yet written)* |
 | `assets` | Script-tag ordering. *(design not yet written; URL selection is specified in `kit-assets`)* |

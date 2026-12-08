@@ -241,3 +241,44 @@
      (clojure.test/is (:replay-safe? result#)
                       (datastar-kit.testing/replay-failure-message result#))
      result#))
+
+;; ---------------------------------------------------------------------------
+;; Declarative shortcuts ratchet — no raw keydown handlers outside the kit
+;; ---------------------------------------------------------------------------
+
+(def ^:private raw-keydown-patterns
+  [[:add-event-listener #"addEventListener\s*\(\s*['\"](?:keydown|keyup|keypress)['\"]"]
+   [:onkeydown #"\bonkey(?:down|up|press)\s*="]
+   [:raw-datastar-keydown #":?data-star-on:keydown\b"]])
+
+(defn- line-allowed? [rel line allow-list]
+  (some (fn [{:keys [file pattern]}]
+          (and (or (nil? file) (= file rel))
+               (if (instance? java.util.regex.Pattern pattern)
+                 (boolean (re-find pattern line))
+                 (str/includes? line (str pattern)))))
+        allow-list))
+
+;; @spec SHORT-020
+(defn raw-keydown-violations
+  "Scan regular files under `roots` (a directory path string or seq of paths)
+   for hand-written keydown/keyup/keypress listeners or raw data-star-on:keydown
+   attributes not exempted by `allow-list` (a seq of {:file :pattern :reason}).
+
+   Returns a sorted vector of {:file <rel-path> :line <1-based> :kind :text}."
+  ([roots] (raw-keydown-violations roots {}))
+  ([roots {:keys [allow-list extensions]
+           :or {allow-list [] extensions #{".js" ".mjs" ".cjs" ".clj" ".cljc"}}}]
+   (let [root-dirs (if (string? roots) [roots] roots)]
+     (->> root-dirs
+          (mapcat (fn [root-path]
+                    (let [root (io/file root-path)]
+                      (for [{:keys [file rel]} (files-under root)
+                            :when (some #(str/ends-with? rel %) extensions)
+                            [idx line] (map-indexed vector (str/split-lines (slurp file :encoding "UTF-8")))
+                            [kind re] raw-keydown-patterns
+                            :when (and (re-find re line)
+                                       (not (line-allowed? rel line allow-list)))]
+                        {:file rel :line (inc idx) :kind kind :text (str/trim line)}))))
+          (sort-by (juxt :file :line :kind))
+          vec))))
